@@ -1,0 +1,11 @@
+import { useEffect,useState } from "react";
+import { getTransactions } from "../api/adminApi";
+import { getApiError } from "../api/client";
+import LoadingSpinner from "../components/LoadingSpinner";
+import ErrorMessage from "../components/ErrorMessage";
+import { money,dateTime } from "../utils";
+
+export default function AdminTransactions(){const [data,setData]=useState(null);const [page,setPage]=useState(0);const [error,setError]=useState("");const [loading,setLoading]=useState(true);
+ useEffect(()=>{setLoading(true);getTransactions(page).then(setData).catch(e=>setError(getApiError(e))).finally(()=>setLoading(false));},[page]);
+ return <div><p className="text-sm font-semibold uppercase tracking-widest text-teal-700">Admin monitoring</p><h1 className="mb-6 mt-1 text-3xl font-bold">All transactions</h1><ErrorMessage message={error}/>{loading?<LoadingSpinner/>:<div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white"><table className="w-full min-w-[820px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-4 py-4">Reference</th><th className="px-4 py-4">Type</th><th className="px-4 py-4">Amount</th><th className="px-4 py-4">From</th><th className="px-4 py-4">To</th><th className="px-4 py-4">Date</th><th className="px-4 py-4">Status</th></tr></thead><tbody>{data?.content?.map(t=><tr key={t.referenceNumber} className="border-t border-slate-100"><td className="px-4 py-4 font-mono text-xs">{t.referenceNumber}</td><td className="px-4 py-4">{t.type}</td><td className="px-4 py-4 font-bold">{money(t.amount)}</td><td className="px-4 py-4 font-mono text-xs">{t.fromAccountNumber||"—"}</td><td className="px-4 py-4 font-mono text-xs">{t.toAccountNumber||"—"}</td><td className="px-4 py-4">{dateTime(t.createdAt)}</td><td className="px-4 py-4">{t.status}</td></tr>)}</tbody></table><div className="flex items-center justify-between border-t p-4 text-sm"><span>Page {(data?.number||0)+1} / {Math.max(data?.totalPages||1,1)}</span><div className="flex gap-2"><button disabled={page===0} onClick={()=>setPage(p=>p-1)} className="rounded-lg border px-3 py-2 disabled:opacity-40">Previous</button><button disabled={!data||page+1>=data.totalPages} onClick={()=>setPage(p=>p+1)} className="rounded-lg border px-3 py-2 disabled:opacity-40">Next</button></div></div></div>}</div>;
+}

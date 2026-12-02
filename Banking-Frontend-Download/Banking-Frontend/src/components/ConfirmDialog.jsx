@@ -1,0 +1,4 @@
+export default function ConfirmDialog({ open, title = "Please confirm", message, confirmLabel = "Confirm", onConfirm, onCancel, danger = false }) {
+  if (!open) return null;
+  return <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/50 p-4" role="presentation"><section role="dialog" aria-modal="true" aria-labelledby="confirm-title" className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"><h2 id="confirm-title" className="text-lg font-bold text-slate-900">{title}</h2><p className="mt-2 text-sm leading-6 text-slate-600">{message}</p><div className="mt-6 flex justify-end gap-3"><button onClick={onCancel} className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold">Cancel</button><button onClick={onConfirm} className={`rounded-xl px-4 py-2 text-sm font-semibold text-white ${danger ? "bg-rose-700 hover:bg-rose-800" : "bg-teal-800 hover:bg-teal-900"}`}>{confirmLabel}</button></div></section></div>;
+}

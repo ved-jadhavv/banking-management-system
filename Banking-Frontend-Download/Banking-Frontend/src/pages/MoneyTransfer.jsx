@@ -1,0 +1,22 @@
+import { useEffect,useState } from "react";
+import { getMyAccounts } from "../api/accountApi";
+import { transferMoney } from "../api/transferApi";
+import { getApiError } from "../api/client";
+import LoadingSpinner from "../components/LoadingSpinner";
+import ErrorMessage from "../components/ErrorMessage";
+import ConfirmDialog from "../components/ConfirmDialog";
+import { money } from "../utils";
+
+export default function MoneyTransfer(){const [accounts,setAccounts]=useState([]);const [form,setForm]=useState({fromAccountNumber:"",receiverAccountNumber:"",amount:"",description:""});const [error,setError]=useState("");const [success,setSuccess]=useState(null);const [loading,setLoading]=useState(true);const [sending,setSending]=useState(false);const [confirmOpen,setConfirmOpen]=useState(false);
+ useEffect(()=>{getMyAccounts().then(list=>{const activeAccounts=list.filter(a=>a.status==="ACTIVE");setAccounts(activeAccounts);setForm(f=>({...f,fromAccountNumber:activeAccounts[0]?.accountNumber||""}));}).catch(e=>setError(getApiError(e))).finally(()=>setLoading(false));},[]);
+ async function submit(e){e.preventDefault();setError("");setSuccess(null);if(Number(form.amount)<=0){setError("Enter an amount greater than zero");return;}setConfirmOpen(true);}
+ async function confirmTransfer(){setConfirmOpen(false);setSending(true);try{const result=await transferMoney({...form,amount:Number(form.amount)});setSuccess(result);setForm(f=>({...f,receiverAccountNumber:"",amount:"",description:""}));const list=await getMyAccounts();setAccounts(list.filter(a=>a.status==="ACTIVE"));}catch(e){setError(getApiError(e));}finally{setSending(false);}}
+ if(loading)return <LoadingSpinner/>;
+ return <div className="max-w-2xl"><p className="text-sm font-semibold uppercase tracking-widest text-teal-700">Payments</p><h1 className="mt-1 text-3xl font-bold">Transfer money</h1><p className="mb-6 mt-2 text-sm text-slate-500">Transfer funds between accounts in this simulated bank.</p><ErrorMessage message={error}/>{success&&<div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"><p className="font-bold">Transfer successful</p><p className="mt-1">Reference: {success.referenceNumber}</p><p>Amount: {money(success.amount)}</p></div>}
+ <form onSubmit={submit} className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><div><label className="mb-2 block text-sm font-semibold">Transfer from</label><select required value={form.fromAccountNumber} onChange={e=>setForm({...form,fromAccountNumber:e.target.value})} className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3">{accounts.map(a=><option key={a.accountNumber} value={a.accountNumber}>{a.accountNumber} · {a.accountType} · {money(a.balance)}</option>)}</select></div>
+ <div><label className="mb-2 block text-sm font-semibold">Recipient account number</label><input required value={form.receiverAccountNumber} onChange={e=>setForm({...form,receiverAccountNumber:e.target.value})} placeholder="Enter recipient account number" className="w-full rounded-xl border border-slate-300 px-4 py-3"/></div>
+ <div><label className="mb-2 block text-sm font-semibold">Amount (INR)</label><input type="number" min="0.01" step="0.01" required value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} placeholder="0.00" className="w-full rounded-xl border border-slate-300 px-4 py-3"/></div>
+ <div><label className="mb-2 block text-sm font-semibold">Description (optional)</label><input maxLength="255" value={form.description} onChange={e=>setForm({...form,description:e.target.value})} placeholder="What's this transfer for?" className="w-full rounded-xl border border-slate-300 px-4 py-3"/></div>
+ <div className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800">Please verify the recipient account number before confirming. Transfers in this demo update simulated account balances only.</div>
+ <button disabled={sending||accounts.length===0} className="w-full rounded-xl bg-teal-800 px-4 py-3 font-bold text-white disabled:opacity-50">{sending?"Processing transfer...":"Confirm transfer"}</button></form><ConfirmDialog open={confirmOpen} title="Confirm money transfer" message={`Transfer ₹${form.amount || "0.00"} from ${form.fromAccountNumber || "your account"} to ${form.receiverAccountNumber || "the recipient account"}? Please verify the account number.`} confirmLabel="Transfer money" onCancel={()=>setConfirmOpen(false)} onConfirm={confirmTransfer} /></div>;
+}
